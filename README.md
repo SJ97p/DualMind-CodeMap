@@ -22,6 +22,9 @@
     <td><a href="https://sj97p.github.io/DualMind-CodeMap/"><img src="assets/navigation/code-map-link.svg" width="420" alt="인터랙티브 코드맵"></a></td>
     <td><a href="https://youtu.be/uV3aHac0BLE"><img src="assets/navigation/portfolio-video-link.svg" width="420" alt="포트폴리오 영상"></a></td>
   </tr>
+  <tr>
+    <td colspan="2" align="center"><a href="https://drive.google.com/file/d/1Z9VYYryVj6WT4SSybEIprvuGMVQRq3kx/view?usp=sharing"><img src="assets/navigation/build-download-link.svg" width="420" alt="DualMind 빌드 파일 다운로드"></a></td>
+  </tr>
 </table>
 
 <details>
