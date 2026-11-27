@@ -4,8 +4,6 @@
 
 ![인격 전환과 Pulse 퍼즐](assets/evidence/personality-switching.gif)
 
-[![포트폴리오 영상 바로가기](assets/navigation/portfolio-video-link.svg)](https://youtu.be/uV3aHac0BLE)
-
 ## 프로젝트 개요
 
 | 항목 | 내용 |
@@ -19,7 +17,12 @@
 | 핵심 기술 | ScriptableObject, Coroutine, Physics.OverlapSphere, AudioMixer, URP, Qwen3-TTS |
 | 직접 구현·재구성 | Stage 시퀀스, 인격 전환, 절차적 미로 생성·목표 탐색, Pulse Scan, 퍼즐·엔딩 흐름 |
 
-[![인터랙티브 코드맵](assets/navigation/code-map-link.svg)](https://sj97p.github.io/DualMind-CodeMap/)
+<table>
+  <tr>
+    <td><a href="https://sj97p.github.io/DualMind-CodeMap/"><img src="assets/navigation/code-map-link.svg" width="420" alt="인터랙티브 코드맵"></a></td>
+    <td><a href="https://youtu.be/uV3aHac0BLE"><img src="assets/navigation/portfolio-video-link.svg" width="420" alt="포트폴리오 영상"></a></td>
+  </tr>
+</table>
 
 <details>
 <summary>주요 사례 바로가기</summary>
