@@ -421,11 +421,11 @@ body.resizing {
   background: #0b101a;
 }
 
-.evidence-card span {
+.evidence-card .media-caption {
   display: block;
   padding: 10px 12px;
-  color: #344054;
-  font-size: 13px;
+  color: var(--ink);
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.45;
 }
@@ -557,6 +557,10 @@ code {
     Inter, "Segoe UI", "Noto Sans KR", "Apple SD Gothic Neo", Arial, sans-serif !important;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .media-modal {
   position: fixed;
   inset: 0;
@@ -578,7 +582,8 @@ code {
   margin: 0;
 }
 
-.modal-body img {
+.modal-body img,
+.modal-body video {
   display: block;
   width: 100%;
   max-height: 82vh;
@@ -608,6 +613,252 @@ code {
   color: #fff;
   font-size: 30px;
   line-height: 1;
+}
+
+.project-context {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.project-context a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.topbar .top-actions [aria-current="page"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.case-page,
+.app-shell.case-mode {
+  width: min(1120px, calc(100% - 40px));
+  margin-inline: auto;
+}
+
+.case-page {
+  padding-block: 28px 18px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.case-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.case-card,
+.case-hero,
+.case-story {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 18px;
+}
+
+.case-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.case-card h3 {
+  font-size: 19px;
+}
+
+.case-number {
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.case-link {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.case-card .case-link {
+  margin-top: auto;
+}
+
+.case-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.case-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.case-hero.is-text-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.case-hero-summary {
+  font-weight: 650;
+}
+
+.case-result + .case-result,
+.case-story {
+  margin-top: 12px;
+}
+
+.case-result p,
+.case-story p {
+  margin-bottom: 0;
+  color: var(--muted);
+}
+
+.case-hero-media,
+.evidence-card {
+  position: relative;
+}
+
+.case-hero-media {
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: #0b101a;
+  cursor: zoom-in;
+}
+
+.case-hero-media img {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+}
+
+.play-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: #fff;
+  background: rgba(11, 16, 26, 0.9);
+  font-size: 14px;
+}
+
+.app-shell.case-mode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "canvas" "detail" "code";
+  grid-template-rows: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0 0 32px;
+  gap: 12px;
+  background: transparent;
+}
+
+.case-mode .sidebar,
+.case-mode .splitter,
+.case-mode #graph-back,
+.case-mode .breadcrumbs,
+.case-mode .detail-head,
+.case-mode .detail-panel > :not(#evidence-section, #class-section) {
+  display: none;
+}
+
+.case-mode .canvas-panel,
+.case-mode .detail-panel,
+.case-mode .code-panel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.case-mode .detail-panel {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+}
+
+.case-mode .detail-panel > .detail-section {
+  min-height: 0;
+  border: 0;
+}
+
+.case-mode .code-panel {
+  position: static;
+  height: auto;
+}
+
+.case-mode .code-panel pre {
+  height: 420px;
+}
+
+.member-section {
+  margin: 0 16px 16px;
+  overflow-x: auto;
+}
+
+.member-section table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.member-section th,
+.member-section td {
+  border-bottom: 1px solid var(--line);
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.member-section th > span {
+  display: block;
+  color: var(--muted);
+}
+
+.member-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-2);
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.member-link:not(:disabled):hover {
+  text-decoration: underline;
+}
+
+.member-link:disabled {
+  cursor: default;
+}
+
+.detail-head p,
+.detail-section p,
+.fallback-node span,
+.hint-bar,
+.breadcrumbs,
+.chip,
+.code-head a,
+.method-chip,
+.code-panel pre {
+  font-size: 14px;
+}
+
+@media (max-width: 860px) {
+  .case-cards,
+  .case-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 1100px) {

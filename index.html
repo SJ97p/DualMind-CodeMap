@@ -4,117 +4,131 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>DualMind Code Map</title>
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./style.css?v=20261202-cases" />
     <link rel="stylesheet" href="./shield-theme.css?v=20260801-fix1" />
     <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
   </head>
   <body>
     <header class="topbar">
       <div>
-        <p class="eyebrow">Unity Client Portfolio</p>
         <h1>DualMind Code Map</h1>
+        <p class="project-context">서로 다른 능력을 지닌 두 인격을 전환하며 숨겨진 정보를 찾고 퍼즐을 푸는 1인칭 내러티브 퍼즐 어드벤처 · <a href="https://github.com/SJ97p/DualMind-CodeMap#readme">게임 소개는 README에서 보기 →</a></p>
       </div>
-      <nav class="top-actions" aria-label="external links">
-        <a href="https://youtu.be/uV3aHac0BLE" target="_blank" rel="noreferrer">Portfolio Video</a>
+      <nav class="top-actions" aria-label="코드맵 메뉴">
+        <a href="#cases" data-view="cases">사례로 보기</a>
+        <a href="#systems" data-view="systems">전체 시스템</a>
+        <a href="#code" data-view="code">전체 코드</a>
+        <a href="https://youtu.be/uV3aHac0BLE" target="_blank" rel="noreferrer">포트폴리오 영상</a>
         <a href="https://drive.google.com/file/d/1Z9VYYryVj6WT4SSybEIprvuGMVQRq3kx/view?usp=sharing" target="_blank" rel="noopener noreferrer">빌드 파일 다운로드</a>
         <a href="https://github.com/SJ97p/DualMind-CodeMap" target="_blank" rel="noreferrer">GitHub</a>
       </nav>
     </header>
 
-    <main class="app-shell" id="app-shell">
-      <aside class="sidebar" aria-label="system tree">
-        <div class="sidebar-head">
-          <span class="label">Explorer</span>
-          <button id="reset-view" type="button">전체 구조</button>
-        </div>
-        <div id="tree" class="tree"></div>
-      </aside>
-
-      <section class="canvas-panel" aria-label="UML and system map">
-        <div class="panel-head">
-          <div>
-            <span id="scope-label" class="label">Overview</span>
-            <h2 id="graph-title">전체 시스템 구조</h2>
-          </div>
-          <div class="graph-nav">
-            <button id="graph-back" type="button" disabled>뒤로</button>
-            <div id="breadcrumbs" class="breadcrumbs"></div>
-          </div>
-        </div>
-
-        <div class="graph-wrap">
-          <div id="graph" class="mermaid"></div>
-        </div>
-
-        <div class="hint-bar">
-          <span>UML 노드와 함수명을 클릭하면 설계 의도, 코드 근거, 함수 위치를 함께 확인할 수 있습니다.</span>
-        </div>
+    <main>
+      <section class="case-page" id="case-hub" aria-labelledby="case-hub-title" hidden>
+        <h2 id="case-hub-title">플레이 흐름과 구현 사례</h2>
+        <div class="case-cards" id="case-cards"></div>
       </section>
-
-      <div class="splitter" data-resizer="graph-detail" role="separator" aria-orientation="vertical" title="그래프와 설명 영역 폭 조절"></div>
-
-      <aside class="detail-panel" aria-label="selected node detail">
-        <div class="detail-head">
-          <span id="detail-kind" class="label">Selected</span>
-          <h2 id="detail-title">DualMind</h2>
-          <p id="detail-summary"></p>
-        </div>
-
-        <section class="detail-section">
-          <h3>설계 의도</h3>
-          <p id="detail-problem"></p>
-        </section>
-
-        <section class="detail-section">
-          <h3>진행 중 고민 / 초기 구조의 한계</h3>
-          <p id="detail-solution"></p>
-        </section>
-
-        <section class="detail-section">
-          <h3>최종 구조</h3>
-          <p id="detail-final"></p>
-        </section>
-
-        <section class="detail-section">
-          <h3>Evidence</h3>
-          <div id="evidence-list" class="evidence-list"></div>
-        </section>
-
-        <section class="detail-section">
-          <h3>아쉬운 점과 다음 개선</h3>
-          <p id="detail-next"></p>
-        </section>
-
-        <section class="detail-section">
-          <h3>Key Classes</h3>
-          <div id="class-list" class="chip-list"></div>
-        </section>
-      </aside>
-
-      <div class="splitter" data-resizer="detail-code" role="separator" aria-orientation="vertical" title="설명과 코드 영역 폭 조절"></div>
-
-      <aside class="code-panel" aria-label="selected source code preview">
-        <div class="code-head">
-          <div>
-            <span class="label">Source</span>
-            <h2>Code Preview</h2>
+      <article class="case-page" id="case-detail" hidden></article>
+      <div class="app-shell" id="app-shell" hidden>
+        <aside class="sidebar" aria-label="시스템과 클래스 탐색">
+          <div class="sidebar-head">
+            <span class="label">탐색</span>
+            <button id="reset-view" type="button">전체 구조</button>
           </div>
-          <a id="code-link" href="#" target="_blank" rel="noreferrer">Open file</a>
-        </div>
-        <div id="code-methods" class="code-methods" aria-label="method shortcuts"></div>
-        <pre><code id="code-preview">시스템이나 클래스를 선택하면 관련 코드가 표시됩니다.</code></pre>
-      </aside>
+          <div id="tree" class="tree"></div>
+        </aside>
+
+        <section class="canvas-panel" aria-label="UML과 시스템 구조">
+          <div class="panel-head">
+            <div>
+              <span id="scope-label" class="label">개요</span>
+              <h2 id="graph-title">전체 시스템 구조</h2>
+            </div>
+            <div class="graph-nav">
+              <button id="graph-back" type="button" disabled>뒤로</button>
+              <div id="breadcrumbs" class="breadcrumbs"></div>
+            </div>
+          </div>
+
+          <div class="graph-wrap">
+            <div id="graph" class="mermaid"></div>
+          </div>
+
+          <div class="hint-bar">
+            <span>UML 노드와 함수명을 클릭하면 설계 의도, 코드 근거, 함수 위치를 함께 확인할 수 있습니다.</span>
+          </div>
+          <section class="detail-section member-section" id="member-section" hidden>
+            <h3>멤버·함수 설명</h3>
+            <table aria-label="멤버·함수 설명"><tbody id="member-list"></tbody></table>
+          </section>
+        </section>
+
+        <div class="splitter" data-resizer="graph-detail" role="separator" aria-orientation="vertical" title="그래프와 설명 영역 폭 조절"></div>
+
+        <aside class="detail-panel" aria-label="선택한 노드 설명">
+          <div class="detail-head">
+            <span id="detail-kind" class="label">선택한 항목</span>
+            <h2 id="detail-title">DualMind</h2>
+            <p id="detail-summary"></p>
+          </div>
+
+          <section class="detail-section">
+            <h3>설계 의도</h3>
+            <p id="detail-problem"></p>
+          </section>
+
+          <section class="detail-section">
+            <h3>진행 중 고민 / 초기 구조의 한계</h3>
+            <p id="detail-solution"></p>
+          </section>
+
+          <section class="detail-section">
+            <h3>최종 구조</h3>
+            <p id="detail-final"></p>
+          </section>
+
+          <section class="detail-section" id="evidence-section" hidden>
+            <h3 id="evidence-title">실행 화면</h3>
+            <div id="evidence-list" class="evidence-list"></div>
+          </section>
+
+          <section class="detail-section">
+            <h3>아쉬운 점과 다음 개선</h3>
+            <p id="detail-next"></p>
+          </section>
+
+          <section class="detail-section" id="class-section">
+            <h3>핵심 클래스</h3>
+            <div id="class-list" class="chip-list"></div>
+          </section>
+        </aside>
+
+        <div class="splitter" data-resizer="detail-code" role="separator" aria-orientation="vertical" title="설명과 코드 영역 폭 조절"></div>
+
+        <aside class="code-panel" aria-label="선택한 소스 코드">
+          <div class="code-head">
+            <div>
+              <h2>코드 미리보기</h2>
+            </div>
+            <a id="code-link" href="#" target="_blank" rel="noreferrer">파일 열기</a>
+          </div>
+          <div id="code-methods" class="code-methods" aria-label="함수 바로가기"></div>
+          <pre><code id="code-preview">시스템이나 클래스를 선택하면 관련 코드가 표시됩니다.</code></pre>
+        </aside>
+      </div>
     </main>
 
-    <div id="media-modal" class="media-modal" aria-hidden="true">
-      <button id="modal-close" class="modal-close" type="button" aria-label="close preview">×</button>
+    <div id="media-modal" class="media-modal" role="dialog" aria-modal="true" aria-label="실행 화면 미리보기" aria-hidden="true">
+      <button id="modal-close" class="modal-close" type="button" aria-label="미리보기 닫기">×</button>
       <figure class="modal-body">
         <img id="modal-image" alt="" />
+        <video id="modal-video" controls playsinline hidden></video>
         <figcaption id="modal-caption"></figcaption>
       </figure>
     </div>
 
-    <script defer src="./app.js"></script>
+    <script defer src="./app.js?v=20261202-cases"></script>
     <script defer src="./shield-features.js?v=20260801-fix1"></script>
   </body>
 </html>

@@ -76,14 +76,14 @@ const nodes = {
     doc: "docs/systems/stage-sequence.md",
     classes: ["Stage", "Stage1", "StageManager", "GameManager", "PostProcessingControl", "SoundManager"],
     graph: `flowchart TD
-      scene["Scene Loaded"]
+      scene["씬 로드"]
       manager["StageManager"]
       stage["Stage"]
       routine["SequenceRoutine"]
       narration["DoNarration"]
-      eyes["SetEyes / Input"]
+      eyes["SetEyes / 입력"]
       wait["WaitForTrigger"]
-      next["Next Step"]
+      next["다음 단계"]
       game["GameManager"]
 
       scene --> manager --> stage --> routine
@@ -114,10 +114,10 @@ const nodes = {
       create["CreateMaze(ColorType)"]
       clear["ClearMaze"]
       generate["GenerateMaze"]
-      dfs["DFS Backtracking"]
+      dfs["DFS 백트래킹"]
       extra["CreateExtraPaths"]
       goal["SetStartAndGoal"]
-      bfs["BFS Farthest Cell"]
+      bfs["BFS 최장거리 셀"]
       build["BuildMaze"]
       nerve["SetPlayerAndNerve"]
 
@@ -182,7 +182,7 @@ const nodes = {
       expand["ExpandPulse"]
       visual["PulseVisualizer"]
       overlap["Physics.OverlapSphere"]
-      dedupe["HashSet Deduplicate"]
+      dedupe["HashSet 중복 제거"]
       reactive["IPulseReactive"]
       nerve["BrainNerve"]
       bridge["BridgePulseReceiver"]
@@ -214,8 +214,8 @@ const nodes = {
       stage["Stage.DoNarration"]
       sound["SoundManager"]
       pool["PoolManager"]
-      source["AudioSource Pool"]
-      mixer["AudioMixer Snapshot"]
+      source["AudioSource 풀"]
+      mixer["AudioMixer 스냅샷"]
       fade["PostProcessingControl"]
 
       stage --> sound --> pool --> source
@@ -238,9 +238,9 @@ const nodes = {
       "PersonalityManager가 활성 카메라를 바꿀 때 InteractionManager.SetCam을 호출하도록 연결했습니다.",
     classes: ["InteractionManager", "IPlayerInteractable", "Door", "BrainNerve", "PersonalityManager"],
     graph: `flowchart LR
-      camera["Active Camera"]
-      ray["Center Raycast"]
-      target["Current Target"]
+      camera["활성 카메라"]
+      ray["화면 중심 Raycast"]
+      target["현재 대상"]
       contract["IPlayerInteractable"]
       interact["Interact()"]
 
@@ -263,8 +263,8 @@ const nodes = {
     graph: `flowchart TD
       stage1["Stage1 QuestComplete"]
       stage2["Stage2 QuestComplete"]
-      manager["GameManager Count"]
-      stage3["Stage3 Fight Result"]
+      manager["GameManager 완료 수"]
+      stage3["Stage3 대결 결과"]
       bad["BadEnding"]
       normal["NormalEnding"]
       happy["HappyEnding"]
@@ -277,7 +277,10 @@ const nodes = {
       stage3 --> happy
 
       click manager call selectNode("GameManager")
-      click stage3 call selectNode("Stage3")`,
+      click stage3 call selectNode("Stage3")
+      click bad call selectNode("BadEnding")
+      click normal call selectNode("NormalEnding")
+      click happy call selectNode("HappyEnding")`,
   },
 };
 
@@ -398,6 +401,16 @@ const classes = {
     solution: "추상 SequenceRoutine과 공통 코루틴 헬퍼로 각 Stage의 진행 흐름을 통일했습니다.",
     code: "src/Assets/Scripts/Core/Stage/Stage.cs",
     doc: "docs/classes/Stage.md",
+    members: [
+      { sig: "+StartStage()", desc: "스테이지 고유 진행을 코루틴으로 시작합니다." },
+      { sig: "#SequenceRoutine() IEnumerator", desc: "각 스테이지의 진행 순서를 실행하는 진입점입니다." },
+      { sig: "#WaitForTrigger() IEnumerator", desc: "진행 신호가 올 때까지 다음 단계를 기다립니다." },
+      { sig: "+Trigger()", desc: "스테이지의 대기 상태를 풀 진행 신호를 기록합니다." },
+      { sig: "#DoNarration(clip) IEnumerator", desc: "음성을 재생하고 클립 길이에 맞춰 다음 진행을 기다립니다." },
+      { sig: "+SetEyes(b_Open) IEnumerator", desc: "개안 또는 암전 페이드를 요청하고 입력 상태를 맞춥니다." },
+      { sig: "+SetPlayerSwitchable(isOn)", desc: "스테이지 진행에 맞춰 인격 전환 입력을 제어합니다." },
+      { sig: "+SetPlayerScanable(isOn)", desc: "스테이지 진행에 맞춰 스캔 입력을 제어합니다." },
+    ],
   },
   Stage1: {
     kind: "Class",
@@ -407,6 +420,14 @@ const classes = {
     solution: "StartBrainConnect 코루틴에서 내레이션, CreateMaze, SetEyes, WaitForTrigger를 순차 실행했습니다.",
     code: "src/Assets/Scripts/Stage/Stage1.cs",
     doc: "docs/classes/Stage1.md",
+    members: [
+      { sig: "#SequenceRoutine() IEnumerator", desc: "감정 미로를 진행한 뒤 Pulse 레버 퍼즐로 넘어갑니다." },
+      { sig: "-StartBrainConnect() IEnumerator", desc: "감정별 미로 생성과 나레이션 및 진행 신호 대기를 연결합니다." },
+      { sig: "-StartPulseLever() IEnumerator", desc: "Pulse 레버 퍼즐의 진입 연출과 진행 신호 대기를 처리합니다." },
+      { sig: "+SetMazeTimer()", desc: "타이머 실행 여부를 확인한 뒤 미로 제한 시간 측정을 시작합니다." },
+      { sig: "-MazeTimerCoroutine() IEnumerator", desc: "미로 제한 시간에 도달하면 진행 신호를 보냅니다." },
+      { sig: "+Trigger()", desc: "진행 신호를 기록하고 미로 경과 시간을 초기화합니다." },
+    ],
   },
   StageManager: {
     kind: "Class",
@@ -416,6 +437,13 @@ const classes = {
     solution: "SceneManager.sceneLoaded 이벤트에서 FindFirstObjectByType<Stage>() 후 StartStage를 호출합니다.",
     code: "src/Assets/Scripts/Core/Managers/StageManager.cs",
     doc: "docs/classes/StageManager.md",
+    members: [
+      { sig: "-OnSceneLoaded(scene, mode)", desc: "씬에서 현재 Stage를 찾아 진행을 시작합니다." },
+      { sig: "+ActivateStageTrigger()", desc: "현재 스테이지에 진행 신호를 전달합니다." },
+      { sig: "+SetDoor(index, isOpen)", desc: "문 번호와 개폐 요청을 구독 중인 문에 전달합니다." },
+      { sig: "-Stage currentStage", desc: "시작과 진행 신호를 전달할 현재 Stage를 보관합니다." },
+      { sig: "+Action OnSetDoor", desc: "문 번호와 열림 상태를 함께 전달하는 이벤트입니다." },
+    ],
   },
   GameManager: {
     kind: "Class",
@@ -425,6 +453,13 @@ const classes = {
     solution: "QuestComplete 카운트를 누적하고 Stage3에서 GetQuestCompletionRate로 엔딩을 선택합니다.",
     code: "src/Assets/Scripts/Core/Managers/GameManager.cs",
     doc: "docs/classes/GameManager.md",
+    members: [
+      { sig: "+LoadNextStage()", desc: "현재 진행을 기준으로 다음 스테이지를 불러옵니다." },
+      { sig: "+LoadStage(stage)", desc: "지정된 StageID에 해당하는 씬을 불러옵니다." },
+      { sig: "+QuestComplete()", desc: "엔딩 판정에 쓰이는 완료 퀘스트 수를 늘립니다." },
+      { sig: "+GetQuestCompletionRate() int", desc: "현재까지 완료한 퀘스트 수를 반환합니다." },
+      { sig: "-int questCompletionRate", desc: "씬을 넘어 누적되는 완료 퀘스트 수를 보관합니다." },
+    ],
   },
   MazeGenerator: {
     kind: "Class",
@@ -434,6 +469,16 @@ const classes = {
     solution: "DFS 백트래킹으로 미로를 만들고 BFS로 최장 도달 가능 셀을 목표로 선택했습니다.",
     code: "src/Assets/Scripts/Puzzle/BrainConnect/MazeGenerator.cs",
     doc: "docs/classes/MazeGenerator.md",
+    members: [
+      { sig: "+CreateMaze(type)", desc: "이전 미로 정리부터 새 미로와 목표 배치까지 실행합니다." },
+      { sig: "+GenerateMaze()", desc: "깊이 우선 탐색과 백트래킹으로 미로의 통로를 만듭니다." },
+      { sig: "+ClearMaze()", desc: "이전 미로와 시작점·목표 참조를 정리합니다." },
+      { sig: "-SetStartAndGoal()", desc: "시작점과 최장거리 목표 지점을 표시합니다." },
+      { sig: "-FindFarthestReachableCell(start) Vector2Int", desc: "너비 우선 탐색으로 시작점에서 가장 먼 도달 가능 셀을 찾습니다." },
+      { sig: "-BuildMaze()", desc: "셀의 벽과 바닥 정보를 씬 오브젝트로 배치합니다." },
+      { sig: "+SetPlayerAndNerve(type)", desc: "플레이어를 시작점에 두고 감정 유형에 맞는 목표를 배치합니다." },
+      { sig: "+GameObject goalNerve", desc: "현재 미로에 배치한 목표 오브젝트를 보관합니다." },
+    ],
   },
   BrainNerve: {
     kind: "Class",
@@ -443,6 +488,13 @@ const classes = {
     solution: "IPlayerInteractable과 IPulseReactive를 구현해 직접 상호작용과 스캔 반응을 분리했습니다.",
     code: "src/Assets/Scripts/Puzzle/BrainConnect/BrainNerve.cs",
     doc: "docs/classes/BrainNerve.md",
+    members: [
+      { sig: "+Interact()", desc: "목표와 상호작용하면 색상 변경과 스테이지 진행을 요청합니다." },
+      { sig: "+Highlight(active)", desc: "강조 요청을 받으면 SetVisuable 코루틴을 시작합니다." },
+      { sig: "+OnPulseHit(hit, radius, progress)", desc: "스캔에 맞으면 목표 반응 코루틴을 시작합니다." },
+      { sig: "-ReactPulse() IEnumerator", desc: "스캔에 맞은 목표를 일시적으로 드러냅니다." },
+      { sig: "-bool isOn", desc: "목표와 상호작용해 활성화했는지 기록합니다." },
+    ],
   },
   ShaderColorTransition: {
     kind: "Class",
@@ -451,6 +503,13 @@ const classes = {
     problem: "감정 테마별 목표 색상을 간단히 바꿀 필요가 있었습니다.",
     solution: "ColorType enum index를 Material 배열과 매핑해 SwapMaterial을 실행합니다.",
     code: "src/Assets/Scripts/Puzzle/ShaderColorTransition.cs",
+    members: [
+      { sig: "+ChangeColor()", desc: "설정된 감정 유형의 재질로 교체를 요청합니다." },
+      { sig: "+ChangeColorByType(targetType)", desc: "지정받은 감정 유형의 재질로 교체를 요청합니다." },
+      { sig: "+SwapMaterial(targetType) IEnumerator", desc: "감정 유형 인덱스에 해당하는 재질을 렌더러에 적용합니다." },
+      { sig: "+ColorType targetType", desc: "기본 색상 변경에 사용할 감정 유형을 보관합니다." },
+      { sig: "+Material[] materials", desc: "감정 유형에 대응하는 재질을 배열에 보관합니다." },
+    ],
   },
   PersonalityManager: {
     kind: "Class",
@@ -460,6 +519,15 @@ const classes = {
     solution: "전환 코루틴에서 이전 인격을 끄고 새 인격을 켜며 관련 이벤트를 발행합니다.",
     code: "src/Assets/Scripts/Systems/Player/Personality/PersonalityManager.cs",
     doc: "docs/classes/PersonalityManager.md",
+    members: [
+      { sig: "-TrySwitch()", desc: "인격 전환 입력을 받아 전환을 요청합니다." },
+      { sig: "+SwitchToPlayer(index) IEnumerator", desc: "페이드 사이에 이전 인격을 끄고 지정 인격을 활성화합니다." },
+      { sig: "-SetPlayerActivate(newPlayer, isOn)", desc: "플레이어·카메라·청취 상태를 바꾸고 활성 상태를 알립니다." },
+      { sig: "+IsMainPersonality() bool", desc: "현재 인격 인덱스가 주인격에 해당하는지 확인합니다." },
+      { sig: "-int _currentPlayerIndex", desc: "현재 인격의 인덱스를 보관합니다." },
+      { sig: "+Action OnPlayerSwitched", desc: "이동 허용 여부와 전환 시간을 구독자에게 전달합니다." },
+      { sig: "+Action OnPlayerActivated", desc: "활성 상태가 바뀐 플레이어와 활성 여부를 알립니다." },
+    ],
   },
   PlayerController: {
     kind: "Class",
@@ -468,6 +536,14 @@ const classes = {
     problem: "비활성 인격이 입력을 받으면 두 플레이어 상태가 꼬일 수 있습니다.",
     solution: "PersonalityManager 이벤트로 이동 가능 상태를 제어합니다.",
     code: "src/Assets/Scripts/Systems/Player/Controllers/PlayerController.cs",
+    members: [
+      { sig: "-SetEnabled(canMove, transitionDuration)", desc: "인격 전환 이벤트를 받아 이동 상태 변경을 시작합니다." },
+      { sig: "-SetMovementEnabled(canMove, transitionDuration) IEnumerator", desc: "전환 시점에 맞춰 이동 허용 여부를 바꿉니다." },
+      { sig: "-OnActivated(activePlayer, isOn)", desc: "이 인격의 활성 여부에 맞춰 이동 가능 상태를 갱신합니다." },
+      { sig: "-HandleLook()", desc: "시점 입력을 플레이어와 카메라 회전에 반영합니다." },
+      { sig: "-HandleMovement()", desc: "이동 입력을 기준으로 플레이어를 이동시킵니다." },
+      { sig: "-bool isMovementEnabled", desc: "이 인격에서 이동·시점을 처리할 수 있는지 보관합니다." },
+    ],
   },
   InputSystem: {
     kind: "Class",
@@ -476,6 +552,15 @@ const classes = {
     problem: "Stage 상태에 따라 입력 가능 여부를 제어해야 했습니다.",
     solution: "CanInput, CanSwitch, CanScan 플래그와 static Action 이벤트로 입력 흐름을 분리했습니다.",
     code: "src/Assets/Scripts/Core/Input/InputSystem.cs",
+    members: [
+      { sig: "-Update()", desc: "키와 축 입력을 읽고 허용 상태에 맞춰 이벤트를 전달합니다." },
+      { sig: "+SetCanInput(isOn)", desc: "기본 조작 입력을 받을 수 있는 상태를 바꿉니다." },
+      { sig: "+SetCanSwitch(isOn)", desc: "인격 전환 키 입력을 허용하거나 제한합니다." },
+      { sig: "+SetCanScan(isOn)", desc: "스캔 키 입력을 허용하거나 제한합니다." },
+      { sig: "+Action OnInteractPressed", desc: "상호작용 키 입력을 구독자에게 알립니다." },
+      { sig: "+Action OnSwitchPressed", desc: "인격 전환 키 입력을 구독자에게 알립니다." },
+      { sig: "+Action OnScanPressed", desc: "스캔 키 입력을 구독자에게 알립니다." },
+    ],
   },
   InteractionManager: {
     kind: "Class",
@@ -485,6 +570,14 @@ const classes = {
     solution: "SetCam으로 현재 카메라를 갱신하고, IPlayerInteractable 대상에 Interact를 호출합니다.",
     code: "src/Assets/Scripts/Systems/Interaction/InteractionManager.cs",
     doc: "docs/classes/InteractionManager.md",
+    members: [
+      { sig: "+SetCam(camera)", desc: "상호작용 탐색의 기준 카메라를 교체합니다." },
+      { sig: "-UpdateInteractable()", desc: "카메라 방향으로 광선을 쏴 대상과 강조 상태를 갱신합니다." },
+      { sig: "-TryInteract()", desc: "상호작용이 가능할 때 현재 대상에 Interact를 호출합니다." },
+      { sig: "-Camera _cam", desc: "상호작용 광선을 쏘는 기준 카메라입니다." },
+      { sig: "-GameObject _currentTarget", desc: "현재 조준 중인 상호작용 대상을 보관합니다." },
+      { sig: "+bool canInteract", desc: "현재 상호작용을 실행할 수 있는지 보관합니다." },
+    ],
   },
   IPlayerInteractable: {
     kind: "Interface",
@@ -493,6 +586,11 @@ const classes = {
     problem: "Door, BrainNerve 등 서로 다른 오브젝트를 같은 방식으로 호출할 필요가 있었습니다.",
     solution: "Interact, Highlight, GetPrompt를 공통 인터페이스로 정의했습니다.",
     code: "src/Assets/Scripts/Interactable/Interfaces/IPlayerInteractable.cs",
+    members: [
+      { sig: "+Interact()", desc: "플레이어가 대상에 상호작용을 시도할 때 호출합니다." },
+      { sig: "+Highlight(active)", desc: "상호작용 대상에 조준 강조 여부를 전달합니다." },
+      { sig: "+GetPrompt() string", desc: "대상에 표시할 상호작용 안내를 반환합니다." },
+    ],
   },
   PulseWave: {
     kind: "Class",
@@ -502,6 +600,14 @@ const classes = {
     solution: "OverlapSphere 탐지와 HashSet 중복 방지 후 IPulseReactive 반응으로 연결했습니다.",
     code: "src/Assets/Scripts/Systems/Pulse/PulseWave.cs",
     doc: "docs/classes/PulseWave.md",
+    members: [
+      { sig: "+EmitPulse()", desc: "Pulse 탐지 범위를 확장하는 코루틴을 시작합니다." },
+      { sig: "-ExpandPulse() IEnumerator", desc: "범위를 넓히면서 탐지한 대상에 Pulse 반응을 요청합니다." },
+      { sig: "-float maxRadius", desc: "Pulse의 최대 탐지 반경을 정합니다." },
+      { sig: "-float expandSpeed", desc: "Pulse 탐지 반경이 커지는 속도를 정합니다." },
+      { sig: "-LayerMask targetLayer", desc: "탐지할 충돌체의 레이어를 정합니다." },
+      { sig: "-HashSet~int~ activatedIds", desc: "감지한 오브젝트를 기억해 한 스캔에서 중복 반응을 막습니다." },
+    ],
   },
   PulseVisualizer: {
     kind: "Class",
@@ -510,6 +616,14 @@ const classes = {
     problem: "플레이어가 스캔 범위와 진행 상태를 눈으로 이해해야 했습니다.",
     solution: "PulseWave의 scanProgress를 받아 시각화 값을 갱신합니다.",
     code: "src/Assets/Scripts/Systems/Pulse/PulseVisualizer.cs",
+    members: [
+      { sig: "+EmitPulse()", desc: "Pulse 발사 시 파장 링의 크기를 0으로 되돌립니다." },
+      { sig: "+OnPulseUpdate(progress)", desc: "스캔 진행률에 맞춰 파장 링 크기를 갱신합니다." },
+      { sig: "+ResetVisual()", desc: "파장 링의 크기를 0으로 초기화합니다." },
+      { sig: "+SetVisualize(scanProgress)", desc: "파장 링이 연결된 경우 진행률을 크기에 반영합니다." },
+      { sig: "-Transform pulseRing", desc: "스캔 진행률에 따라 크기를 바꿀 파장 오브젝트입니다." },
+      { sig: "-Vector3 maxScale", desc: "스캔 진행률을 적용할 파장 링의 기준 크기입니다." },
+    ],
   },
   IPulseReactive: {
     kind: "Interface",
@@ -518,6 +632,9 @@ const classes = {
     problem: "Pulse 시스템이 특정 퍼즐 클래스를 직접 참조하면 확장이 어렵습니다.",
     solution: "OnPulseHit 계약만 두고 실제 반응은 구현체에 위임합니다.",
     code: "src/Assets/Scripts/Interactable/Interfaces/IPulseReactive.cs",
+    members: [
+      { sig: "+OnPulseHit(hit, radius, progress)", desc: "탐지한 충돌체와 당시의 반경·진행률을 반응 대상에 전달합니다." },
+    ],
   },
   BridgePulseReceiver: {
     kind: "Class",
@@ -526,6 +643,12 @@ const classes = {
     problem: "스캔 결과가 환경 변화로 이어지는 퍼즐 반응이 필요했습니다.",
     solution: "IPulseReactive 구현체에서 DOTween으로 Bridge 위치를 변경합니다.",
     code: "src/Assets/Scripts/Puzzle/InvisibleBridge/BridgePulseReceiver.cs",
+    members: [
+      { sig: "+OnPulseHit(hit, radius, progress)", desc: "스캔에 맞으면 선택된 다리를 아래로 움직입니다." },
+      { sig: "-GameObject[] bridges", desc: "Pulse 반응으로 움직일 수 있는 두 다리를 보관합니다." },
+      { sig: "-bool isLeft", desc: "배열에서 어느 쪽 다리를 움직일지 정합니다." },
+      { sig: "-float time", desc: "다리 이동 연출의 재생 시간 계산에 사용합니다." },
+    ],
   },
   PostProcessingControl: {
     kind: "Class",
@@ -535,6 +658,15 @@ const classes = {
     solution: "TryFade와 FadeEffect로 Post Processing 값을 보간합니다.",
     code: "src/Assets/Scripts/Systems/Post Processing/PostProcessingControl.cs",
     doc: "docs/classes/PostProcessingControl.md",
+    members: [
+      { sig: "+TryFade(direction, transitionDuration)", desc: "기존 페이드를 중단하고 지정 방향과 시간의 페이드를 시작합니다." },
+      { sig: "+FadeEffect(direction, duration) IEnumerator", desc: "비네트와 노출을 보간해 눈을 감거나 뜨는 효과를 만듭니다." },
+      { sig: "+SetScreenBlack()", desc: "비네트와 노출을 변경해 즉시 화면을 어둡게 합니다." },
+      { sig: "+SetVignetteIntensity(value)", desc: "화면 가장자리를 어둡게 하는 비네트 강도를 조절합니다." },
+      { sig: "+SetColorAdj(value)", desc: "색상 조정의 노출 값을 바꿔 화면 밝기를 조절합니다." },
+      { sig: "+StopCurrentFade()", desc: "관리 중인 페이드 코루틴을 중단합니다." },
+      { sig: "-Coroutine currentCoroutine", desc: "다음 전환에서 중단할 수 있도록 페이드 코루틴을 보관합니다." },
+    ],
   },
   SoundManager: {
     kind: "Class",
@@ -544,6 +676,15 @@ const classes = {
     solution: "PlayBGM, PlaySFX, PlayNarration을 제공하고 PoolManager에 실제 재생을 위임합니다.",
     code: "src/Assets/Scripts/Core/Managers/SoundManager.cs",
     doc: "docs/classes/SoundManager.md",
+    members: [
+      { sig: "+PlayNarration(clip, volume)", desc: "나레이션 클립을 지정 음량과 믹서 그룹으로 재생하도록 요청합니다." },
+      { sig: "+PlayBGM(clip, volume)", desc: "배경 음악을 지정 음량과 믹서 그룹으로 재생하도록 요청합니다." },
+      { sig: "+PlaySFX(clip, volume)", desc: "효과음을 지정 음량과 믹서 그룹으로 재생하도록 요청합니다." },
+      { sig: "+StopBGM()", desc: "오디오 풀에 배경 음악의 정지를 요청합니다." },
+      { sig: "+SetDoctorVoice()", desc: "의사 음성용 믹서 스냅샷으로 전환합니다." },
+      { sig: "+SetMentalVoice()", desc: "심상세계 음성용 믹서 스냅샷으로 전환합니다." },
+      { sig: "+AudioMixerGroup NarrationGroup", desc: "나레이션 음원을 전달할 오디오 믹서 그룹입니다." },
+    ],
   },
   PoolManager: {
     kind: "Class",
@@ -553,6 +694,16 @@ const classes = {
     solution: "용도별 AudioSource 풀을 초기화하고 사용 가능한 Source를 재사용합니다.",
     code: "src/Assets/Scripts/Core/Managers/PoolManager.cs",
     doc: "docs/classes/PoolManager.md",
+    members: [
+      { sig: "-InitializePool(name, count) List~AudioSource~", desc: "용도별로 재사용할 AudioSource 목록을 생성합니다." },
+      { sig: "+PlayNarration(clip, volume, group)", desc: "나레이션 풀에서 사용할 AudioSource를 찾아 음성을 재생합니다." },
+      { sig: "+PlayBGM(clip, volume, group)", desc: "배경 음악 풀의 AudioSource에 클립과 반복 재생 설정을 적용합니다." },
+      { sig: "+PlaySFX(clip, volume, group)", desc: "효과음 풀에서 사용할 AudioSource를 찾아 재생합니다." },
+      { sig: "+StopBGM()", desc: "배경 음악 풀의 AudioSource 재생을 멈춥니다." },
+      { sig: "+List~AudioSource~ narrationPool", desc: "나레이션 재생에 재사용할 AudioSource 목록입니다." },
+      { sig: "+List~AudioSource~ bgmPool", desc: "배경 음악에 재사용할 AudioSource 목록입니다." },
+      { sig: "+List~AudioSource~ sfxPool", desc: "효과음 재생에 재사용할 AudioSource 목록입니다." },
+    ],
   },
   Stage3: {
     kind: "Class",
@@ -561,30 +712,46 @@ const classes = {
     problem: "이전 퀘스트 완료 상태를 바탕으로 최종 엔딩을 선택해야 했습니다.",
     solution: "GameManager의 완료 수와 최종 입력 결과를 바탕으로 StageID를 선택합니다.",
     code: "src/Assets/Scripts/Stage/Stage3.cs",
+    members: [
+      { sig: "#SequenceRoutine() IEnumerator", desc: "최종 대결 연출을 시작하고 판정 결과의 엔딩을 불러옵니다." },
+      { sig: "-InitializePlayerPositionAndRotation()", desc: "대결에 맞춰 플레이어와 카메라의 위치·회전을 재설정합니다." },
+      { sig: "-StartFight(time) IEnumerator", desc: "제한 시간 동안 입력과 진행 음성을 처리하고 엔딩을 판정합니다." },
+      { sig: "-SetResultStage()", desc: "입력 목표 달성 후 완료 퀘스트 수에 맞는 엔딩을 선택합니다." },
+      { sig: "-StageID resultStage", desc: "대결 뒤 불러올 엔딩 식별자를 보관합니다." },
+    ],
   },
   BadEnding: {
     kind: "Class",
     title: "BadEnding",
     summary: "Bad Ending 내레이션을 재생하는 Stage입니다.",
-    problem: "엔딩별 진행 흐름을 분리할 필요가 있었습니다.",
-    solution: "Stage를 상속해 엔딩별 SequenceRoutine을 구현했습니다.",
+    problem: "최종 대결에서 배드 엔딩으로 판정하면 암전 뒤 Bad6 나레이션을 들려줘야 했습니다.",
+    solution: "SequenceRoutine에서 화면을 검게 바꾼 뒤 Bad6 클립을 재생합니다.",
     code: "src/Assets/Scripts/Stage/BadEnding.cs",
+    members: [
+      { sig: "#SequenceRoutine() IEnumerator", desc: "화면을 암전한 뒤 Bad6 나레이션을 재생합니다." },
+    ],
   },
   NormalEnding: {
     kind: "Class",
     title: "NormalEnding",
     summary: "Normal Ending 내레이션을 재생하는 Stage입니다.",
-    problem: "엔딩별 진행 흐름을 분리할 필요가 있었습니다.",
-    solution: "Stage를 상속해 엔딩별 SequenceRoutine을 구현했습니다.",
+    problem: "최종 입력 목표에 도달하고 퀘스트를 두 개 완료한 경우 노멀 엔딩의 음성 순서를 진행해야 했습니다.",
+    solution: "암전 후 Normal1부터 Normal4까지 재생하고 2초 뒤 Normal5와 Normal6을 이어 재생합니다.",
     code: "src/Assets/Scripts/Stage/NormalEnding.cs",
+    members: [
+      { sig: "#SequenceRoutine() IEnumerator", desc: "암전 후 나레이션 여섯 편을 재생하고 네 번째 뒤 2초간 기다립니다." },
+    ],
   },
   HappyEnding: {
     kind: "Class",
     title: "HappyEnding",
     summary: "Happy Ending 내레이션을 재생하는 Stage입니다.",
-    problem: "엔딩별 진행 흐름을 분리할 필요가 있었습니다.",
-    solution: "Stage를 상속해 엔딩별 SequenceRoutine을 구현했습니다.",
+    problem: "최종 입력 목표에 도달하고 퀘스트를 세 개 완료한 경우 배경 음악을 정리하고 해피 엔딩의 음성을 이어야 했습니다.",
+    solution: "암전 1초 뒤 배경 음악을 끄고 Happy1부터 Happy4까지 재생한 뒤 2초를 기다려 Happy5를 재생합니다.",
     code: "src/Assets/Scripts/Stage/HappyEnding.cs",
+    members: [
+      { sig: "#SequenceRoutine() IEnumerator", desc: "암전 1초 뒤 배경 음악을 멈추고 마지막 음성 전 2초를 쉽니다." },
+    ],
   },
   Door: {
     kind: "Class",
@@ -593,216 +760,178 @@ const classes = {
     problem: "스토리 진행에 따라 문 상태를 제어해야 했습니다.",
     solution: "IPlayerInteractable 구현과 StageManager.OnSetDoor 이벤트 구독을 함께 사용합니다.",
     code: "src/Assets/Scripts/Interactable/Components/Door.cs",
+    members: [
+      { sig: "-SetDoor(doorNum, isOpen)", desc: "현재 문 번호와 일치하는 스테이지 개폐 요청을 적용합니다." },
+      { sig: "+Interact()", desc: "플레이어가 조작 가능한 문이면 열림 상태를 전환합니다." },
+      { sig: "-ToggleDoor()", desc: "문의 열림 상태를 반전하고 회전 연출을 요청합니다." },
+      { sig: "-DoorMove() IEnumerator", desc: "목표 회전값으로 보간해 문을 열거나 닫습니다." },
+      { sig: "+Highlight(active)", desc: "InteractionVisualizer에 문의 강조 여부를 전달합니다." },
+      { sig: "-int doorNum", desc: "스테이지 개폐 이벤트에서 이 문을 찾는 식별 번호입니다." },
+      { sig: "+bool canOpen", desc: "플레이어가 문을 직접 조작할 수 있는지 정합니다." },
+      { sig: "-bool isOpen", desc: "문의 열림 상태와 다음 회전 목표를 정하는 값입니다." },
+    ],
   },
 };
 
-const classDiagramData = {
+const classRelations = {
   Stage: {
-    fields: ["-Puzzle[] puzzles", "#GameObject[] players", "#StageManager stageManager", "#SoundManager soundManager", "+int Count", "#bool _isTrigger"],
-    methods: ["+StartStage()", "#SequenceRoutine() IEnumerator", "#WaitForTrigger() IEnumerator", "+Trigger()", "#DoNarration(AudioClip) IEnumerator", "+SetEyes(bool) IEnumerator", "+SetPlayerSwitchable(bool)", "+SetPlayerScanable(bool)", "+SetPlayerPosition(GameObject, Transform)"],
     relations: [
-      { to: "Stage1", type: "<|--", label: "inherits" },
-      { to: "Stage3", type: "<|--", label: "inherits" },
-      { to: "BadEnding", type: "<|--", label: "inherits" },
-      { to: "NormalEnding", type: "<|--", label: "inherits" },
-      { to: "HappyEnding", type: "<|--", label: "inherits" },
-      { to: "StageManager", type: "-->", label: "uses" },
-      { to: "SoundManager", type: "-->", label: "plays audio" },
-      { to: "InputSystem", type: "-->", label: "input gates" },
-      { to: "PostProcessingControl", type: "-->", label: "fade" },
+      { to: "Stage1", type: "<|--", label: "상속" },
+      { to: "Stage3", type: "<|--", label: "상속" },
+      { to: "BadEnding", type: "<|--", label: "상속" },
+      { to: "NormalEnding", type: "<|--", label: "상속" },
+      { to: "HappyEnding", type: "<|--", label: "상속" },
+      { to: "StageManager", type: "-->", label: "사용" },
+      { to: "SoundManager", type: "-->", label: "오디오 재생" },
+      { to: "InputSystem", type: "-->", label: "입력 제한" },
+      { to: "PostProcessingControl", type: "-->", label: "화면 전환" },
     ],
   },
   Stage1: {
-    fields: ["-MazeGenerator m_Generator", "-PulseLever pulseLever", "-GameObject positionOfPulsePuzzle", "-float timer", "-bool isTimerOn", "-bool timerSwitch"],
-    methods: ["#SequenceRoutine() IEnumerator", "-maze() IEnumerator", "-StartBrainConnect() IEnumerator", "-StartPulseLever() IEnumerator", "+SetMazeTimer()", "-MazeTimerCoroutine() IEnumerator", "+Trigger()"],
     relations: [
-      { to: "Stage", type: "-->", label: "extends" },
-      { to: "MazeGenerator", type: "-->", label: "creates maze" },
-      { to: "BrainNerve", type: "-->", label: "goal trigger" },
-      { to: "InteractionManager", type: "-->", label: "locks interact" },
-      { to: "GameManager", type: "-->", label: "quest complete" },
+      { to: "Stage", type: "-->", label: "상속" },
+      { to: "MazeGenerator", type: "-->", label: "미로 생성" },
+      { to: "BrainNerve", type: "-->", label: "목표 진행 신호" },
+      { to: "InteractionManager", type: "-->", label: "상호작용 제한" },
+      { to: "GameManager", type: "-->", label: "퀘스트 완료" },
     ],
   },
   StageManager: {
-    fields: ["-Stage currentStage", "+static event OnSetDoor"],
-    methods: ["-OnSceneLoaded(Scene, LoadSceneMode)", "-Update()", "+ActivateStageTrigger()", "+SetDoor(int, bool)", "+GetCurrentStage() Stage"],
     relations: [
-      { to: "Stage", type: "-->", label: "starts/ticks" },
+      { to: "Stage", type: "-->", label: "시작·갱신" },
       { to: "Door", type: "-->", label: "OnSetDoor" },
     ],
   },
   GameManager: {
-    fields: ["-int questCompletionRate", "+StageID currentStageID"],
-    methods: ["+LoadNextStage()", "+LoadStage(StageID)", "-OnSceneLoaded(Scene, LoadSceneMode)", "+QuestComplete()", "+GetQuestCompletionRate() int"],
     relations: [
-      { to: "StageManager", type: "-->", label: "scene stage" },
-      { to: "Stage3", type: "-->", label: "ending data" },
+      { to: "StageManager", type: "-->", label: "씬의 스테이지" },
+      { to: "Stage3", type: "-->", label: "엔딩 데이터" },
     ],
   },
   MazeGenerator: {
-    fields: ["-int width", "-int height", "-float extraPathChance", "-GameObject wallPrefab", "-GameObject floorPrefab", "-GameObject player", "-GameObject nervePrefab", "+GameObject goalNerve", "+Transform startPoint", "+Transform goalPoint"],
-    methods: ["+CreateMaze(ColorType)", "+GenerateMaze()", "+ClearMaze()", "-GetUnvisitedNeighbors(Vector2Int) List", "-RemoveWall(Vector2Int, Vector2Int)", "-BuildMaze()", "-SetStartAndGoal()", "+SetPlayerAndNerve(ColorType)", "-FindFarthestReachableCell(Vector2Int) Vector2Int", "-CreateExtraPaths()"],
     relations: [
-      { to: "Stage1", type: "<--", label: "called by" },
-      { to: "BrainNerve", type: "-->", label: "places goal" },
-      { to: "ShaderColorTransition", type: "-->", label: "sets color" },
+      { to: "Stage1", type: "<--", label: "호출 주체" },
+      { to: "BrainNerve", type: "-->", label: "목표 배치" },
+      { to: "ShaderColorTransition", type: "-->", label: "색상 설정" },
     ],
   },
   BrainNerve: {
-    fields: ["-bool isOn", "-ShaderColorTransition sct"],
-    methods: ["+GetPrompt() string", "+Interact()", "+Highlight(bool)", "-SetVisuable(bool) IEnumerator", "+OnPulseHit(Collider, float, float)", "-ReactPulse() IEnumerator"],
     relations: [
-      { to: "IPlayerInteractable", type: "..|>", label: "implements" },
-      { to: "IPulseReactive", type: "..|>", label: "implements" },
-      { to: "ShaderColorTransition", type: "-->", label: "color swap" },
+      { to: "IPlayerInteractable", type: "..|>", label: "구현" },
+      { to: "IPulseReactive", type: "..|>", label: "구현" },
+      { to: "ShaderColorTransition", type: "-->", label: "색상 교체" },
       { to: "GameManager", type: "-->", label: "QuestComplete" },
     ],
   },
   ShaderColorTransition: {
-    fields: ["+ColorType targetType", "+float duration", "+Material[] materials", "-MeshRenderer _renderer", "-Dictionary colorMap"],
-    methods: ["+ChangeColor()", "+ChangeColorByType(ColorType)", "+SwapMaterial(ColorType) IEnumerator"],
     relations: [
-      { to: "BrainNerve", type: "<--", label: "used by" },
-      { to: "MazeGenerator", type: "<--", label: "configured by" },
+      { to: "BrainNerve", type: "<--", label: "사용 주체" },
+      { to: "MazeGenerator", type: "<--", label: "설정 주체" },
     ],
   },
   PersonalityManager: {
-    fields: ["+string player1Tag", "+string player2Tag", "-float transitionDuration", "-int _currentPlayerIndex", "+static Action OnPlayerSwitched", "+static Action OnPlayerActivated", "-List<Player> players"],
-    methods: ["-TrySwitch()", "-FindPersonalities()", "-AddPlayerToList(GameObject)", "-SwitchPersonality()", "+SwitchToPlayer(int) IEnumerator", "-SetPlayerActivate(Player, bool)", "+IsCurrentPlayer(PlayerController) bool", "+IsMainPersonality() bool", "+SetCamerasOn()", "+SetPlayerOff()"],
     relations: [
       { to: "InputSystem", type: "-->", label: "OnSwitchPressed" },
-      { to: "PlayerController", type: "-->", label: "activates" },
+      { to: "PlayerController", type: "-->", label: "활성화" },
       { to: "InteractionManager", type: "-->", label: "SetCam" },
-      { to: "PostProcessingControl", type: "-->", label: "fade" },
+      { to: "PostProcessingControl", type: "-->", label: "화면 전환" },
     ],
   },
   PlayerController: {
-    fields: ["-Transform cameraTransform", "-InputSystem _input", "-Animator _anim", "-float _moveSpeed", "-float _turnSpeed", "-bool isMovementEnabled", "-PersonalityManager _personalityManager"],
-    methods: ["-InitializeInstance()", "-SetEnabled(bool, float)", "-SetMovementEnabled(bool, float) IEnumerator", "-OnActivated(PlayerController, bool)", "-HandleLook()", "-HandleMovement()", "-HandleAnimation()"],
     relations: [
-      { to: "PersonalityManager", type: "<-->", label: "activation event" },
+      { to: "PersonalityManager", type: "<-->", label: "활성화 이벤트" },
       { to: "InputSystem", type: "-->", label: "Move/Look" },
     ],
   },
   InputSystem: {
-    fields: ["-KeyCode switchKey", "-KeyCode interactKey", "-KeyCode scanKey", "+static Action OnInteractPressed", "+static Action OnSwitchPressed", "+static Action OnScanPressed", "+bool CanInput", "+bool CanSwitch", "+bool CanScan", "+Vector2 Move", "+Vector2 Look"],
-    methods: ["#Awake()", "-Update()", "+SetCanInput(bool)", "+SetCanSwitch(bool)", "+SetCanScan(bool)"],
     relations: [
-      { to: "PersonalityManager", type: "-->", label: "switch event" },
-      { to: "InteractionManager", type: "-->", label: "interact event" },
-      { to: "PulseWave", type: "-->", label: "scan event" },
-      { to: "Stage", type: "<--", label: "gated by" },
+      { to: "PersonalityManager", type: "-->", label: "전환 이벤트" },
+      { to: "InteractionManager", type: "-->", label: "상호작용 이벤트" },
+      { to: "PulseWave", type: "-->", label: "스캔 이벤트" },
+      { to: "Stage", type: "<--", label: "입력 제한 기준" },
     ],
   },
   InteractionManager: {
-    fields: ["-float _maxDistance", "-LayerMask _interactLayer", "-Camera _cam", "-GameObject _currentTarget", "-GameObject _previousTarget", "+bool canInteract"],
-    methods: ["-TryInteract()", "+SetCam(Camera)", "-UpdateInteractable()"],
     relations: [
       { to: "InputSystem", type: "<--", label: "OnInteractPressed" },
-      { to: "IPlayerInteractable", type: "-->", label: "calls Interact" },
-      { to: "PersonalityManager", type: "<--", label: "camera changes" },
-      { to: "Door", type: "-->", label: "target" },
-      { to: "BrainNerve", type: "-->", label: "target" },
+      { to: "IPlayerInteractable", type: "-->", label: "Interact 호출" },
+      { to: "PersonalityManager", type: "<--", label: "카메라 변경" },
+      { to: "Door", type: "-->", label: "대상" },
+      { to: "BrainNerve", type: "-->", label: "대상" },
     ],
   },
   IPlayerInteractable: {
-    fields: [],
-    methods: ["+Interact()", "+Highlight(bool)", "+GetPrompt() string"],
     relations: [
-      { to: "BrainNerve", type: "<|..", label: "implemented by" },
-      { to: "Door", type: "<|..", label: "implemented by" },
-      { to: "InteractionManager", type: "<--", label: "queried by" },
+      { to: "BrainNerve", type: "<|..", label: "구현 클래스" },
+      { to: "Door", type: "<|..", label: "구현 클래스" },
+      { to: "InteractionManager", type: "<--", label: "조회 주체" },
     ],
   },
   PulseWave: {
-    fields: ["-float maxRadius", "-float expandSpeed", "-LayerMask targetLayer", "+Action<Collider> OnPulseHits", "-HashSet<int> activatedIds"],
-    methods: ["+EmitPulse()", "-ExpandPulse() IEnumerator"],
     relations: [
       { to: "InputSystem", type: "<--", label: "OnScanPressed" },
-      { to: "PulseVisualizer", type: "-->", label: "progress visual" },
+      { to: "PulseVisualizer", type: "-->", label: "진행률 시각화" },
       { to: "IPulseReactive", type: "-->", label: "OnPulseHit" },
-      { to: "BrainNerve", type: "-->", label: "reactive target" },
-      { to: "BridgePulseReceiver", type: "-->", label: "reactive target" },
+      { to: "BrainNerve", type: "-->", label: "반응 대상" },
+      { to: "BridgePulseReceiver", type: "-->", label: "반응 대상" },
     ],
   },
   PulseVisualizer: {
-    fields: ["-Transform pulseRing", "-bool isOn", "-Vector3 maxScale"],
-    methods: ["+EmitPulse()", "+OnPulseUpdate(float)", "+ResetVisual()", "+SetVisualize(float)"],
     relations: [
-      { to: "PulseWave", type: "<--", label: "driven by" },
+      { to: "PulseWave", type: "<--", label: "갱신 주체" },
     ],
   },
   IPulseReactive: {
-    fields: [],
-    methods: ["+OnPulseHit(Collider, float, float)"],
     relations: [
-      { to: "BrainNerve", type: "<|..", label: "implemented by" },
-      { to: "BridgePulseReceiver", type: "<|..", label: "implemented by" },
-      { to: "PulseWave", type: "<--", label: "called by" },
+      { to: "BrainNerve", type: "<|..", label: "구현 클래스" },
+      { to: "BridgePulseReceiver", type: "<|..", label: "구현 클래스" },
+      { to: "PulseWave", type: "<--", label: "호출 주체" },
     ],
   },
   BridgePulseReceiver: {
-    fields: ["-GameObject[] bridges", "-bool isLeft", "-float time"],
-    methods: ["+OnPulseHit(Collider, float, float)"],
     relations: [
-      { to: "IPulseReactive", type: "..|>", label: "implements" },
-      { to: "PulseWave", type: "<--", label: "pulse target" },
+      { to: "IPulseReactive", type: "..|>", label: "구현" },
+      { to: "PulseWave", type: "<--", label: "스캔 대상" },
     ],
   },
   PostProcessingControl: {
-    fields: ["-Volume volume", "-Bloom bloom", "-Vignette vignette", "-ColorAdjustments colorAdj", "-Coroutine currentCoroutine"],
-    methods: ["+TryFade(bool, float)", "-InitializeVolume()", "+SetScreenBlack()", "+SetBloomIntensity(float)", "+SetVignetteIntensity(float)", "+SetColorAdj(float)", "+FadeEffect(bool, float) IEnumerator", "+StopCurrentFade()"],
     relations: [
       { to: "Stage", type: "<--", label: "SetEyes" },
-      { to: "PersonalityManager", type: "<--", label: "switch fade" },
+      { to: "PersonalityManager", type: "<--", label: "전환 페이드" },
     ],
   },
   SoundManager: {
-    fields: ["+SoundLibrary soundLibrary", "+AudioMixerSnapshot doctorSnapshot", "+AudioMixerSnapshot mentalSnapshot", "+AudioMixer audioMixer", "+AudioMixerGroup NarrationGroup", "+AudioMixerGroup bgmGroup", "+AudioMixerGroup sfxGroup"],
-    methods: ["+PlaySFX(AudioClip, float)", "+PlayBGM(AudioClip, float)", "+StopBGM()", "+PlayNarration(AudioClip, float)", "+SetBGMVolume(float)", "+SetSFXVolume(float)", "+SetDoctorVoice()", "+SetMentalVoice()"],
     relations: [
-      { to: "Stage", type: "<--", label: "narration/BGM" },
-      { to: "PoolManager", type: "-->", label: "delegates playback" },
+      { to: "Stage", type: "<--", label: "나레이션·BGM" },
+      { to: "PoolManager", type: "-->", label: "재생 위임" },
     ],
   },
   PoolManager: {
-    fields: ["-int narrationCount", "-int bgmCount", "-int sfxCount", "+List<AudioSource> narrationPool", "+List<AudioSource> bgmPool", "+List<AudioSource> sfxPool"],
-    methods: ["#Awake()", "-InitializePool(string, int) List", "+PlaySFX(AudioClip, float, AudioMixerGroup)", "+PlayBGM(AudioClip, float, AudioMixerGroup)", "+StopBGM()", "+PlayNarration(AudioClip, float, AudioMixerGroup)"],
     relations: [
-      { to: "SoundManager", type: "<--", label: "used by" },
+      { to: "SoundManager", type: "<--", label: "사용 주체" },
     ],
   },
   Stage3: {
-    fields: ["-CameraRectSystem rectSystem", "-Transform player1", "-Camera _cam", "-StageID resultStage"],
-    methods: ["#SequenceRoutine() IEnumerator", "-InitializePlayerPositionAndRotation()", "-StartFight(float) IEnumerator", "-SetResultStage()"],
     relations: [
-      { to: "Stage", type: "-->", label: "extends" },
-      { to: "GameManager", type: "-->", label: "completion rate" },
-      { to: "PersonalityManager", type: "-->", label: "camera setup" },
+      { to: "Stage", type: "-->", label: "상속" },
+      { to: "GameManager", type: "-->", label: "퀘스트 완료 수" },
+      { to: "PersonalityManager", type: "-->", label: "카메라 설정" },
     ],
   },
   BadEnding: {
-    fields: [],
-    methods: ["#SequenceRoutine() IEnumerator"],
-    relations: [{ to: "Stage", type: "-->", label: "extends" }],
+    relations: [{ to: "Stage", type: "-->", label: "상속" }],
   },
   NormalEnding: {
-    fields: [],
-    methods: ["#SequenceRoutine() IEnumerator"],
-    relations: [{ to: "Stage", type: "-->", label: "extends" }],
+    relations: [{ to: "Stage", type: "-->", label: "상속" }],
   },
   HappyEnding: {
-    fields: [],
-    methods: ["#SequenceRoutine() IEnumerator"],
-    relations: [{ to: "Stage", type: "-->", label: "extends" }],
+    relations: [{ to: "Stage", type: "-->", label: "상속" }],
   },
   Door: {
-    fields: ["-int doorNum", "-Transform target", "+bool canOpen", "-float rotationSpeed", "-float rotationAmount", "-bool isOpen", "-Quaternion closedRot", "-Quaternion openRot", "-Coroutine doorCoroutine"],
-    methods: ["+GetPrompt() string", "-SetDoor(int, bool)", "+Interact()", "-ToggleDoor()", "-AnimateDoor()", "+Highlight(bool)", "-InitalizeRotation()", "-DoorMove() IEnumerator"],
     relations: [
-      { to: "IPlayerInteractable", type: "..|>", label: "implements" },
+      { to: "IPlayerInteractable", type: "..|>", label: "구현" },
       { to: "StageManager", type: "<--", label: "OnSetDoor" },
-      { to: "InteractionManager", type: "<--", label: "interacted by" },
+      { to: "InteractionManager", type: "<--", label: "상호작용 주체" },
     ],
   },
 };
@@ -819,33 +948,32 @@ const graphTargets = {
 };
 
 // README와 PPT에서 바로 열 수 있는 대표 사례입니다.
-const featuredCaseIds = new Set([
-  "personality-switching",
-  "brain-maze",
-  "audio-narration",
-]);
+const featuredCases = {
+  "audio-narration": { step: "나레이션 진행", media: evidence.audioNarration },
+  "brain-maze": { step: "두뇌 미로", media: evidence.brainMaze },
+  "personality-switching": { step: "인격 전환", media: evidence.personalitySwitching },
+};
+const featuredCaseIds = Object.keys(featuredCases);
 
 const state = {
-  selected: "overview",
-  activeClass: null,
-  history: [],
+  selected: null,
+  renderVersion: 0,
 };
 
 let mermaidReady = false;
+let pendingGraph = Promise.resolve();
+let mediaTrigger = null;
 
-window.selectNode = (id) => {
-  if (nodes[id] || classes[id]) {
-    activateNode(id);
-  }
-};
+window.selectNode = selectNode;
 
 document.addEventListener("DOMContentLoaded", () => {
   initMermaid();
   buildTree();
+  renderCaseCards();
   document.addEventListener("click", handleDocumentClick);
-  document.getElementById("reset-view").addEventListener("click", () => activateNode("overview"));
-  document.getElementById("graph-back").addEventListener("click", goBack);
-  document.getElementById("modal-close").addEventListener("click", closeMediaModal);
+  document.getElementById("reset-view").addEventListener("click", () => { window.location.hash = "systems"; });
+  document.getElementById("graph-back").addEventListener("click", () => history.back());
+  document.getElementById("modal-close").addEventListener("click", () => closeMediaModal());
   document.getElementById("media-modal").addEventListener("click", (event) => {
     if (event.target.id === "media-modal") closeMediaModal();
   });
@@ -857,10 +985,114 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("hashchange", openInitialView);
 });
 
+window.addEventListener("DOMContentLoaded", () => {
+  const themeButton = document.querySelector(".top-actions button");
+  if (themeButton) {
+    const updateThemeLabel = () => {
+      themeButton.textContent = document.body.classList.contains("dark-theme") ? "밝은 테마" : "어두운 테마";
+    };
+    themeButton.title = "화면 테마 전환";
+    themeButton.addEventListener("click", updateThemeLabel);
+    updateThemeLabel();
+  }
+  document.querySelectorAll(".graph-zoom button").forEach((button, index) => {
+    button.title = ["축소", "배율 초기화", "확대"][index];
+  });
+  expandSelectedGroup();
+});
+
 function openInitialView() {
-  const match = decodeURIComponent(window.location.hash.replace(/^#/, "")).match(/^case=(.+)$/);
-  const id = match?.[1];
-  activateNode(nodes[id] || classes[id] ? id : "overview", false);
+  let hash = window.location.hash.slice(1);
+  try {
+    hash = decodeURIComponent(hash);
+  } catch {
+    hash = "";
+  }
+  const caseId = hash.startsWith("case=") ? hash.slice(5) : "";
+  const activeCase = featuredCaseIds.includes(caseId) ? caseId : null;
+  const nodeId = activeCase || (
+    hash === "systems" ? "overview" :
+    hash === "code" ? "Stage" :
+    hasNode(hash) ? hash : null
+  );
+  const view = activeCase || !nodeId ? "cases" : Object.hasOwn(classes, nodeId) ? "code" : "systems";
+  const shell = document.getElementById("app-shell");
+  const detail = document.getElementById("case-detail");
+  const version = ++state.renderVersion;
+  state.selected = nodeId;
+  document.getElementById("case-hub").hidden = Boolean(nodeId);
+  detail.hidden = !activeCase;
+  shell.hidden = !nodeId;
+  shell.classList.toggle("case-mode", Boolean(activeCase));
+  document.querySelectorAll("[data-view]").forEach((link) => {
+    if (link.dataset.view === view) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  closeMediaModal(false);
+  window.scrollTo(0, 0);
+  if (activeCase) renderCaseDetail(activeCase, detail);
+  else detail.replaceChildren();
+  if (nodeId) activateNode(nodeId, activeCase, version);
+}
+
+function hasNode(id) {
+  return Object.hasOwn(nodes, id) || Object.hasOwn(classes, id);
+}
+
+function selectNode(id) {
+  if (!hasNode(id) || state.selected === id) return;
+  history.pushState({ codeMapNode: true }, "", `#${encodeURIComponent(id)}`);
+  openInitialView();
+}
+
+function caseLabel(id) {
+  const number = String(featuredCaseIds.indexOf(id) + 1).padStart(2, "0");
+  return `CASE ${number} · 플레이 흐름 ${featuredCases[id].step}`;
+}
+
+function renderCaseCards() {
+  document.getElementById("case-cards").innerHTML = featuredCaseIds.map((id) => `
+    <article class="case-card">
+      <p class="case-number">${escapeHtml(caseLabel(id))}</p>
+      <h3>${escapeHtml(caseTitle(id))}</h3>
+      ${portfolioCopy[id].summary ? `<p>${escapeHtml(portfolioCopy[id].summary)}</p>` : ""}
+      <a class="case-link" href="#case=${encodeURIComponent(id)}">사례 읽기 →</a>
+    </article>
+  `).join("");
+}
+
+function caseTitle(id) {
+  return portfolioCopy[id].title || nodes[id].title;
+}
+
+function caseParagraph(title, copy, className = "case-story") {
+  return copy ? `<section class="${className}"><h3>${title}</h3><p>${escapeHtml(copy)}</p></section>` : "";
+}
+
+function renderCaseDetail(id, container) {
+  const copy = portfolioCopy[id];
+  const media = featuredCases[id].media;
+  container.innerHTML = `
+    <header class="case-detail-head">
+      <div>
+        <p class="case-number">${escapeHtml(caseLabel(id))}</p>
+        <h2>${escapeHtml(caseTitle(id))}</h2>
+      </div>
+      <a class="case-link" href="#cases">사례 목록</a>
+    </header>
+    <div class="case-hero${media ? "" : " is-text-only"}">
+      <div class="case-hero-text">
+        ${copy.summary ? `<p class="case-hero-summary">${escapeHtml(copy.summary)}</p>` : ""}
+        ${caseParagraph("구현한 구조", copy.final, "case-result")}
+        ${caseParagraph("확인한 결과", media?.caption, "case-result")}
+      </div>
+      ${media ? mediaButton(media, "case-hero-media", false) : ""}
+    </div>
+    ${caseParagraph("상황", copy.problem)}
+    ${caseParagraph("선택한 방식", copy.solution)}
+    ${caseParagraph("돌아본 점", copy.next)}
+  `;
+  container.querySelector(".case-hero-media")?.addEventListener("click", () => openMediaModal(media));
 }
 
 function initMermaid() {
@@ -890,14 +1122,14 @@ function handleDocumentClick(event) {
   const treeButton = event.target.closest("[data-id]");
   if (treeButton) {
     event.preventDefault();
-    activateNode(treeButton.dataset.id);
+    selectNode(treeButton.dataset.id);
     return;
   }
 
   const fallbackNode = event.target.closest("[data-node]");
   if (fallbackNode) {
     event.preventDefault();
-    activateNode(fallbackNode.dataset.node);
+    selectNode(fallbackNode.dataset.node);
   }
 }
 
@@ -908,7 +1140,7 @@ function buildTree() {
   const groups = [
     {
       title: "대표 사례",
-      ids: ["personality-switching", "brain-maze", "audio-narration"],
+      ids: featuredCaseIds,
     },
     {
       title: "전체 시스템",
@@ -921,19 +1153,8 @@ function buildTree() {
       ],
     },
     {
-      title: "핵심 클래스",
-      ids: [
-        "Stage",
-        "Stage1",
-        "MazeGenerator",
-        "PersonalityManager",
-        "PulseWave",
-        "BrainNerve",
-        "InteractionManager",
-        "PostProcessingControl",
-        "SoundManager",
-        "PoolManager",
-      ],
+      title: "전체 클래스",
+      ids: Object.keys(classes),
     },
   ];
 
@@ -959,139 +1180,171 @@ function buildTree() {
   });
 }
 
-async function activateNode(id, pushHistory = true) {
-  if (pushHistory && state.selected && state.selected !== id) {
-    state.history.push(state.selected);
-  }
-  state.selected = id;
-  const baseItem = nodes[id] || classes[id];
-  if (!baseItem) return;
 
-  if (pushHistory) {
-    const targetHash = featuredCaseIds.has(id) ? `#case=${encodeURIComponent(id)}` : "";
-    if (window.location.hash !== targetHash) {
-      history.replaceState(null, "", targetHash || window.location.pathname);
-    }
-  }
-  const item = { ...baseItem, ...(portfolioCopy[id] || {}) };
-
+function activateNode(id, caseId, version) {
+  const item = { ...(nodes[id] || classes[id]), ...portfolioCopy[id] };
+  const kind = { Class: "클래스", Interface: "인터페이스", System: "시스템", Overview: "개요" }[item.kind];
   document.querySelectorAll("[data-id]").forEach((el) => {
-    el.classList.toggle("active", el.dataset.id === id);
+    const active = el.dataset.id === id;
+    el.classList.toggle("active", active);
+    if (active) el.setAttribute("aria-current", "page");
+    else el.removeAttribute("aria-current");
   });
-  document.getElementById("graph-back").disabled = state.history.length === 0;
-
-  document.getElementById("scope-label").textContent = item.kind || "Node";
-  document.getElementById("graph-title").textContent = item.title;
-  document.getElementById("breadcrumbs").textContent = classes[id]
-    ? `Class / ${item.title}`
-    : id === "overview"
-      ? "Overview"
-      : `System / ${item.title}`;
-
-  document.getElementById("detail-kind").textContent = item.kind || "Node";
+  expandSelectedGroup();
+  document.getElementById("graph-back").disabled = !history.state?.codeMapNode;
+  document.getElementById("scope-label").textContent = caseId ? "시스템 다이어그램" : kind;
+  document.getElementById("graph-title").textContent = caseId ? nodes[id].title : item.title;
+  document.getElementById("breadcrumbs").textContent = id === "overview" ? "" : `${kind} / ${item.title}`;
+  document.getElementById("detail-kind").textContent = kind;
   document.getElementById("detail-title").textContent = item.title;
   document.getElementById("detail-summary").textContent = item.summary || "";
-  document.getElementById("detail-problem").textContent = item.problem || "선택한 노드의 문제 정의가 없습니다.";
-  document.getElementById("detail-solution").textContent = item.solution || "선택한 노드의 해결 설명이 없습니다.";
+  for (const field of ["problem", "solution", "final", "next"]) {
+    const paragraph = document.getElementById(`detail-${field}`);
+    paragraph.textContent = item[field] || "";
+    paragraph.closest("section").hidden = !item[field];
+  }
 
-  document.getElementById("detail-problem").textContent =
-    item.problem || "선택한 노드의 설계 의도가 아직 정리되지 않았습니다.";
-  document.getElementById("detail-solution").textContent =
-    item.solution || "진행 중 고민이나 초기 구조의 한계가 아직 정리되지 않았습니다.";
-  document.getElementById("detail-final").textContent =
-    item.final || "최종 구조 설명은 상위 시스템 문서에서 함께 확인할 수 있습니다.";
-  document.getElementById("detail-next").textContent =
-    item.next || "추가 개선 방향은 상위 시스템 문서에서 함께 확인할 수 있습니다.";
+  const media = featuredCases[caseId]?.media;
+  const evidenceItems = (item.evidence || []).filter((entry) => entry.src !== media?.src);
+  document.getElementById("evidence-title").textContent = caseId ? "추가 실행 화면" : "실행 화면";
+  renderEvidence(evidenceItems);
+  renderClassList(item.classes || []);
 
-  renderClassList(item.classes || (classes[id] ? [id] : []), id);
-  renderEvidence(item.evidence || []);
-  renderGraph(item.graph || classGraph(id));
-  await renderCode(item, id);
+  const members = item.members || [];
+  renderMembers(members);
+  renderCode(item, members, version);
+  renderGraph(item.graph || classGraph(id), id, version);
 }
 
-function goBack() {
-  const previous = state.history.pop();
-  if (previous) activateNode(previous, false);
-  document.getElementById("graph-back").disabled = state.history.length === 0;
+function expandSelectedGroup() {
+  const activeItem = document.querySelector("#tree .tree-item.active");
+  const group = activeItem?.closest(".tree-group");
+  group?.querySelector('.tree-title[aria-expanded="false"]')?.click();
+}
+
+function mediaOf(item) {
+  if (!item.src.endsWith(".gif")) return { poster: item.src, video: null };
+  const base = item.src.replace("assets/evidence/", "assets/evidence/media/").replace(/\.gif$/, "");
+  return { poster: `${base}.jpg`, video: `${base}.mp4` };
+}
+
+function mediaButton(item, className, lazy = false) {
+  const { poster, video } = mediaOf(item);
+  const action = video ? "영상 재생" : "이미지 크게 보기";
+  return `
+    <button type="button" class="${className}" aria-label="${action} · ${escapeHtml(item.caption)}">
+      <img src="${escapeHtml(poster)}" alt=""${lazy ? ' loading="lazy"' : ""}>
+      ${video ? '<span class="play-badge" aria-hidden="true">▶ 재생</span>' : ""}
+      ${lazy ? `<span class="media-caption">${escapeHtml(item.caption)}</span>` : ""}
+    </button>
+  `;
 }
 
 function renderEvidence(items) {
   const list = document.getElementById("evidence-list");
-  list.innerHTML = "";
-
-  if (!items.length) {
-    list.textContent = "이 노드는 상위 시스템의 Evidence에서 함께 확인할 수 있습니다.";
-    return;
-  }
-
-  items.forEach((item) => {
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "evidence-card";
-    card.innerHTML = `<img src="${escapeHtml(item.src)}" alt=""><span>${escapeHtml(item.caption)}</span>`;
-    card.addEventListener("click", () => openMediaModal(item));
-    list.appendChild(card);
+  document.getElementById("evidence-section").hidden = !items.length;
+  list.innerHTML = items.map((item) => mediaButton(item, "evidence-card", true)).join("");
+  [...list.children].forEach((button, index) => {
+    button.addEventListener("click", () => openMediaModal(items[index]));
   });
 }
 
 function openMediaModal(item) {
   const modal = document.getElementById("media-modal");
   const image = document.getElementById("modal-image");
-  const caption = document.getElementById("modal-caption");
-  image.src = item.src;
-  image.alt = item.caption;
-  caption.textContent = item.caption;
+  const video = document.getElementById("modal-video");
+  const { poster, video: videoPath } = mediaOf(item);
+  mediaTrigger = document.activeElement;
+  image.hidden = Boolean(videoPath);
+  video.hidden = !videoPath;
+  if (videoPath) {
+    video.src = videoPath;
+    video.poster = poster;
+    video.play().catch(() => {});
+  } else {
+    image.src = poster;
+    image.alt = item.caption;
+  }
+  document.getElementById("modal-caption").textContent = item.caption;
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
+  document.getElementById("modal-close").focus();
 }
 
-function closeMediaModal() {
+function closeMediaModal(restoreFocus = true) {
   const modal = document.getElementById("media-modal");
-  const image = document.getElementById("modal-image");
+  if (!modal.classList.contains("open")) return;
+  const video = document.getElementById("modal-video");
   modal.classList.remove("open");
   modal.setAttribute("aria-hidden", "true");
-  image.removeAttribute("src");
+  document.getElementById("modal-image").removeAttribute("src");
+  if (video.hasAttribute("src")) {
+    video.pause();
+    video.removeAttribute("src");
+    video.removeAttribute("poster");
+    video.load();
+  }
+  if (restoreFocus) mediaTrigger?.focus({ preventScroll: true });
+  mediaTrigger = null;
 }
 
-function renderClassList(classIds, activeId) {
+function renderMembers(members) {
+  const list = document.getElementById("member-list");
+  document.getElementById("member-section").hidden = !members.length;
+  list.innerHTML = members.map(({ sig, desc }) => `
+    <tr>
+      <th scope="row">
+        <span>${extractMethodName(sig) ? "함수" : "필드"}</span>
+        <button type="button" class="member-link" data-member="${escapeHtml(memberName(sig))}" disabled>
+          <code>${escapeHtml(sig.replace(/~([^~]+)~/g, "<$1>"))}</code>
+        </button>
+      </th>
+      <td>${escapeHtml(desc)}</td>
+    </tr>
+  `).join("");
+  list.querySelectorAll("[data-member]").forEach((button) => {
+    button.addEventListener("click", () => jumpToMethod(button.dataset.member));
+  });
+}
+
+function renderClassList(classIds) {
   const list = document.getElementById("class-list");
   list.innerHTML = "";
-
-  if (!classIds.length) {
-    list.textContent = "연결된 핵심 클래스가 없습니다.";
-    return;
-  }
+  document.getElementById("class-section").hidden = !classIds.length;
 
   classIds.forEach((classId) => {
     const item = classes[classId];
     if (!item) return;
     const chip = document.createElement("button");
     chip.type = "button";
-    chip.className = `chip ${activeId === classId ? "active" : ""}`;
+    chip.className = "chip";
     chip.textContent = classId;
-    chip.addEventListener("click", () => activateNode(classId));
+    chip.addEventListener("click", () => selectNode(classId));
     list.appendChild(chip);
   });
 }
 
-async function renderGraph(source) {
+
+function renderGraph(source, id, version) {
   const graph = document.getElementById("graph");
-  graph.removeAttribute("data-processed");
+  graph.textContent = "다이어그램을 그리는 중입니다.";
+  pendingGraph = pendingGraph.then(async () => {
+    if (version !== state.renderVersion) return;
+    if (!mermaidReady) {
+      renderFallbackGraph(graph);
+      return;
+    }
 
-  if (!mermaidReady) {
-    renderFallbackGraph(graph);
-    return;
-  }
-
-  graph.textContent = source;
-  graph.className = "mermaid";
-  try {
-    await window.mermaid.run({ nodes: [graph] });
-    bindRenderedGraphClicks();
-    attachGraphMethodClicks();
-  } catch (error) {
-    renderFallbackGraph(graph, `Mermaid render failed: ${error.message}`);
-  }
+    graph.removeAttribute("data-processed");
+    graph.textContent = source;
+    graph.className = "mermaid";
+    try {
+      await window.mermaid.run({ nodes: [graph] });
+      if (version === state.renderVersion) attachGraphMethodClicks(id);
+    } catch (error) {
+      if (version === state.renderVersion) renderFallbackGraph(graph, error.message);
+    }
+  });
 }
 
 function renderFallbackGraph(graph, message = "") {
@@ -1102,7 +1355,7 @@ function renderFallbackGraph(graph, message = "") {
   if (message) {
     const note = document.createElement("div");
     note.className = "fallback-node";
-    note.innerHTML = `<strong>Graph fallback</strong><span>${escapeHtml(message)}</span>`;
+    note.innerHTML = `<strong>다이어그램을 표시할 수 없습니다.</strong><span>${escapeHtml(message)}</span>`;
     graph.appendChild(note);
   }
 
@@ -1118,78 +1371,36 @@ function renderFallbackGraph(graph, message = "") {
   });
 }
 
-function bindRenderedGraphClicks() {
-  const targets = getGraphTargets(state.selected);
-  const svg = document.querySelector("#graph svg");
-  if (!svg) return;
 
-  targets.forEach((id) => {
-    const item = nodes[id] || classes[id];
-    if (!item) return;
-    const firstWord = item.title.split(" ")[0];
-    const labels = Array.from(svg.querySelectorAll(".nodeLabel, .label, text, foreignObject"));
-    labels
-      .filter((label) => (label.textContent || "").trim().includes(firstWord))
-      .forEach((label) => {
-        const clickable = label.closest(".node") || label;
-        clickable.style.cursor = "pointer";
-        clickable.addEventListener("click", (event) => {
-          event.preventDefault();
-          activateNode(id);
-        });
-      });
-  });
-}
-
-function attachGraphMethodClicks() {
-  const methods = getClassMethods(state.selected);
-  if (!methods.length) return;
-
-  const svg = document.querySelector("#graph svg");
-  if (!svg) return;
-
-  const labels = Array.from(svg.querySelectorAll("text, .nodeLabel, .label, foreignObject"));
-  methods.forEach((methodName) => {
-    labels
-      .filter((label) => (label.textContent || "").includes(methodName))
-      .forEach((label) => {
-        label.classList.add("graph-method-clickable");
-        label.addEventListener("click", (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          jumpToMethod(methodName);
-        });
-      });
-  });
+function attachGraphMethodClicks(id) {
+  const methods = (classes[id]?.members || []).map(({ sig }) => extractMethodName(sig)).filter(Boolean);
+  const labels = document.querySelectorAll("#graph svg tspan, #graph svg text:not(:has(tspan)), #graph svg foreignObject span");
+  for (const label of labels) {
+    const name = extractMethodName(label.textContent);
+    if (!methods.includes(name)) continue;
+    label.classList.add("graph-method-clickable");
+    label.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      jumpToMethod(name);
+    });
+  }
 }
 
 function classGraph(id) {
-  const item = classes[id];
-  const diagram = classDiagramData[id];
-  const classId = sanitizeMermaidId(id);
-  const lines = ["classDiagram"];
-  const members = [...(diagram?.fields || []), ...(diagram?.methods || [])];
-
-  lines.push(`  class ${classId} {`);
-  if (members.length) {
-    members.forEach((member) => lines.push(`    ${escapeMermaidMember(member)}`));
-  } else {
-    lines.push(`    +${escapeMermaidMember(item?.kind || "selected")}`);
-  }
+  const lines = ["classDiagram", "  class " + sanitizeMermaidId(id) + " {"];
+  for (const { sig } of classes[id].members) lines.push("    " + sig);
   lines.push("  }");
 
-  (diagram?.relations || []).forEach((relation) => {
-    const targetId = sanitizeMermaidId(relation.to);
-    const label = relation.label ? ` : ${relation.label}` : "";
-    lines.push(`  ${classId} ${relation.type} ${targetId}${label}`);
-  });
+  const classId = sanitizeMermaidId(id);
+  for (const relation of classRelations[id].relations) {
+    const label = relation.label ? " : " + relation.label : "";
+    lines.push("  " + classId + " " + relation.type + " " + sanitizeMermaidId(relation.to) + label);
+  }
 
-  getGraphTargets(id).forEach((targetId) => {
-    if (classes[targetId] || nodes[targetId]) {
-      lines.push(`  click ${sanitizeMermaidId(targetId)} call selectNode("${targetId}")`);
-    }
-  });
-
+  for (const targetId of getGraphTargets(id)) {
+    lines.push('  click ' + sanitizeMermaidId(targetId) + ' call selectNode("' + targetId + '")');
+  }
   return lines.join("\n");
 }
 
@@ -1197,86 +1408,45 @@ function sanitizeMermaidId(value) {
   return String(value).replace(/[^a-zA-Z0-9_]/g, "_");
 }
 
-function escapeMermaidMember(value) {
-  return String(value).replace(/[{}<>]/g, "");
-}
 
 function getGraphTargets(id) {
   if (graphTargets[id]) return graphTargets[id];
-  return [...new Set((classDiagramData[id]?.relations || []).map((relation) => relation.to))].filter(
-    (targetId) => classes[targetId] || nodes[targetId],
-  );
+  const related = (classRelations[id]?.relations || []).map((relation) => relation.to);
+  return [...new Set(related)].filter(hasNode);
 }
 
-async function renderCode(item, id) {
+async function renderCode(item, members, version) {
   const code = document.getElementById("code-preview");
   const link = document.getElementById("code-link");
-  const file = item.code || firstCodeForNode(item);
+  const file = item.code || item.classes?.map((id) => classes[id]?.code).find(Boolean);
+  renderMethodChips([]);
 
   if (!file) {
-    code.textContent = "관련 코드 파일이 없습니다. 왼쪽 트리에서 클래스를 선택해 주세요.";
+    code.textContent = "연결된 코드 파일을 찾을 수 없습니다.";
     link.href = item.doc || "./docs/index.md";
-    link.textContent = item.doc ? "Open docs" : "Open docs index";
+    link.textContent = "문서 열기";
     return;
   }
 
-  const encoded = encodePath(file);
+  const encoded = file.split("/").map(encodeURIComponent).join("/");
   link.href = `${repoBase}${encoded}`;
-  link.textContent = "Open file";
+  link.textContent = "파일 열기";
+  code.textContent = "코드를 불러오는 중입니다.";
 
   try {
     const response = await fetch(encoded);
     if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-    const text = await response.text();
-    code.textContent = trimCode(text);
+    const source = await response.text();
+    if (version !== state.renderVersion) return;
+    renderCodePreview(source);
+    renderMethodChips(members.map(({ sig }) => extractMethodName(sig)).filter(Boolean));
+    document.querySelectorAll("#member-list [data-member]").forEach((button) => {
+      button.disabled = !findMethodLine(button.dataset.member);
+    });
   } catch (error) {
-    code.textContent = `코드를 불러오지 못했습니다.\n${file}\n\n${error.message}`;
-  }
-}
-
-function firstCodeForNode(item) {
-  const classId = item.classes?.find((id) => classes[id]?.code);
-  return classId ? classes[classId].code : null;
-}
-
-function encodePath(path) {
-  return path
-    .split("/")
-    .map((part) => encodeURIComponent(part))
-    .join("/");
-}
-
-function trimCode(text) {
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
-  if (lines.length <= 140) return text;
-  return `${lines.slice(0, 140).join("\n")}\n\n// ... ${lines.length - 140} more lines. Open file for full source.`;
-}
-
-async function renderCode(item, id) {
-  const code = document.getElementById("code-preview");
-  const link = document.getElementById("code-link");
-  const file = item.code || firstCodeForNode(item);
-  document.getElementById("code-methods").innerHTML = "";
-
-  if (!file) {
-    code.textContent = "관련 코드 파일이 없습니다. 왼쪽 트리에서 클래스를 선택해 주세요.";
-    link.href = item.doc || "./docs/index.md";
-    link.textContent = item.doc ? "Open docs" : "Open docs index";
-    return;
-  }
-
-  const encoded = encodePath(file);
-  link.href = `${repoBase}${encoded}`;
-  link.textContent = "Open file";
-
-  try {
-    const response = await fetch(encoded);
-    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-    const text = await response.text();
-    renderMethodChips(getClassMethods(id));
-    renderCodePreview(text);
-  } catch (error) {
-    code.textContent = `코드를 불러오지 못했습니다.\n${file}\n\n${error.message}`;
+    if (version === state.renderVersion) {
+      code.textContent = `코드를 불러오지 못했습니다.\n${file}\n\n${error.message}`;
+    }
   }
 }
 
@@ -1322,33 +1492,44 @@ function jumpToMethod(methodName) {
   }, 1800);
 }
 
-function findMethodLine(methodName) {
+
+function findMethodLine(member) {
   const rows = [...document.querySelectorAll("#code-preview .code-line")];
-  const declarationPattern = new RegExp(
-    `\\b(public|private|protected|internal|static|virtual|override|async|void|bool|int|float|string|IEnumerator|Vector2|Vector3|GameObject|Transform|Coroutine)\\b.*\\b${escapeRegExp(methodName)}\\s*(?:<[^>]+>)?\\s*\\(`,
+  const name = escapeRegExp(member);
+  const modifiers = "(?:(?:public|private|protected|internal|static|virtual|override|abstract|async|readonly|const|event|new|sealed|partial|extern|unsafe)\\s+)*";
+  const type = "(?:[A-Za-z_]\\w*\\.)*[A-Za-z_]\\w*(?:<[^>]+>)?(?:\\[\\])?\\??";
+  const declaration = new RegExp(
+    "^\\s*(?:\\[[^\\]]*\\]\\s*)*" + modifiers + type + "\\s+" + name + "\\s*(?:<[^>]+>\\s*)?(?:\\(|=>|[;={])",
   );
-  const fallbackPattern = new RegExp(`\\b${escapeRegExp(methodName)}\\s*(?:<[^>]+>)?\\s*\\(`);
+  const statement = /^\s*(?:return|await|yield|throw|new|case)\b/;
+  const identifier = new RegExp("\\b" + name + "\\b");
+  let inBlockComment = false;
+  let firstUse = null;
 
   for (const row of rows) {
-    const code = row.querySelector(".line-code")?.textContent || "";
-    if (declarationPattern.test(code)) return Number(row.dataset.line);
+    const code = row.querySelector(".line-code").textContent.replace(/"(?:\\.|[^"])*"|'(?:\\.|[^'])*'/g, '""');
+    let source = "";
+    for (const part of code.split(/(\/\*|\*\/|\/\/)/)) {
+      if (part === "/*") inBlockComment = true;
+      else if (part === "*/") inBlockComment = false;
+      else if (part === "//" && !inBlockComment) break;
+      else if (!inBlockComment) source += part;
+    }
+    if (statement.test(source) || !declaration.test(source)) {
+      if (firstUse === null && identifier.test(source)) firstUse = Number(row.dataset.line);
+      continue;
+    }
+    return Number(row.dataset.line);
   }
-
-  for (const row of rows) {
-    const code = row.querySelector(".line-code")?.textContent || "";
-    if (fallbackPattern.test(code)) return Number(row.dataset.line);
-  }
-
-  return null;
-}
-
-function getClassMethods(id) {
-  return [...new Set((classDiagramData[id]?.methods || []).map(extractMethodName).filter(Boolean))];
+  return firstUse;
 }
 
 function extractMethodName(signature) {
-  const match = String(signature).match(/([A-Za-z_]\w*)\s*\(/);
-  return match ? match[1] : "";
+  return signature.match(/^\s*[+#~-]?\s*([A-Za-z_]\w*)\s*\(/)?.[1] || "";
+}
+
+function memberName(signature) {
+  return extractMethodName(signature) || signature.match(/([A-Za-z_]\w*)$/)?.[1];
 }
 
 function highlightCSharp(line) {

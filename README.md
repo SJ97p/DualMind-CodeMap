@@ -27,11 +27,18 @@
   </tr>
 </table>
 
-<details>
-<summary>주요 사례 바로가기</summary>
+## 한 판의 플레이 흐름과 사례
 
-- [인격 전환과 퍼즐 기준 동기화](https://sj97p.github.io/DualMind-CodeMap/#case=personality-switching)
-- [DFS 미로 생성과 BFS 최장거리 목표 탐색](https://sj97p.github.io/DualMind-CodeMap/#case=brain-maze)
-- [인격 전환을 체감시키는 나레이션 음성 연출](https://sj97p.github.io/DualMind-CodeMap/#case=audio-narration)
+```mermaid
+flowchart LR
+    narration["나레이션 진행<br/>두 인격의 목소리로 상황을 듣는다"]
+    maze["두뇌 미로<br/>감정 테마 미로에서 목표를 찾는다"]
+    switching["인격 전환<br/>인격을 바꿔 퍼즐을 탐색한다"]
+    narration --> maze --> switching
+```
 
-</details>
+| 흐름 | 플레이에서 일어나는 일 | 사례 (코드맵) |
+| --- | --- | --- |
+| 나레이션 진행 | 인격마다 다른 음색과 잔향으로 상황을 듣고 다음 단계로 넘어갑니다. | [인격 전환을 체감시키는 나레이션 음성 연출](https://sj97p.github.io/DualMind-CodeMap/#case=audio-narration) |
+| 두뇌 미로 | 지나간 바닥의 표시를 참고해 생성된 미로에서 감정 목표를 찾습니다. | [DFS 미로 생성과 BFS 최장거리 목표 탐색](https://sj97p.github.io/DualMind-CodeMap/#case=brain-maze) |
+| 인격 전환 | 인격을 바꾸면 조작 대상과 시점, 상호작용 기준이 함께 바뀝니다. | [인격 전환과 퍼즐 기준 동기화](https://sj97p.github.io/DualMind-CodeMap/#case=personality-switching) |
